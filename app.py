@@ -1,27 +1,29 @@
 from flask import Flask, render_template, request, redirect, url_for, session, flash
-import sqlite3
+import sqlite3, re
+from werkzeug.security import generate_password_hash, check_password_hash
 
 app = Flask(__name__)
 app.secret_key = 'your_secret_key'
 
+# ------------------- Database Initialization -------------------
 def init_db():
     conn = sqlite3.connect('database.db')
     c = conn.cursor()
 
-    # Create users table
+    # Users table
     c.execute('''CREATE TABLE IF NOT EXISTS users (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     username TEXT UNIQUE,
                     password TEXT,
                     email TEXT)''')
 
-    # Create bot_responses table
+    # Chatbot responses (keyword-based)
     c.execute('''CREATE TABLE IF NOT EXISTS bot_responses (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     keyword TEXT UNIQUE,
                     response TEXT NOT NULL)''')
-    
-    # Create chat_history table
+
+    # Chat history
     c.execute('''CREATE TABLE IF NOT EXISTS chat_history (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 username TEXT,
@@ -29,42 +31,43 @@ def init_db():
                 response TEXT,
                 timestamp DATETIME DEFAULT CURRENT_TIMESTAMP)''')
 
-    # Insert predefined responses
-    responses = [
-        ("admission", "Admissions are open from June to August. You can apply online through our official website."),
-        ("courses", "We offer BCA, B.Sc, B.Com, and many other undergraduate and postgraduate courses."),
-        ("course", "We offer BCA, B.Sc, B.Com, and many other undergraduate and postgraduate courses."),
-        ("fees", "Fee structure varies by course. Visit our fee section on the website or contact the admin office."),
-        ("fee", "Fee structure varies by course. Visit our fee section on the website or contact the admin office."),
-        ("hostel", "Yes, we have hostel for girls with all basic amenities."),
-        ("contact", "You can contact us at +91-9876543210 or email us at agc.ac.in"),
-        ("library", "Our library has over 50,000 books and digital resources. Open from 9 AM to 8 PM."),
-        ("placement", "We have an active placement cell. Top companies visit our campus every year."),
-        ("job", "We have an active placement cell. Top companies visit our campus every year."),
-        ("location", "We are located at Dr. Anjali Roy Sarani, P.O. Asansol-4, Dist. Paschim Burdwan, West Bengal, PIN - 713304."),
-        ("address", "We are located at Dr. Anjali Roy Sarani, P.O. Asansol-4, Dist. Paschim Burdwan, West Bengal, PIN - 713304."),
-        ("website", "https://asansolgirlscollege.ac.in/"),
-        ("thank", "You're welcome! Let me know if you have more questions.")
-    ]
-    c.executemany("INSERT OR IGNORE INTO bot_responses (keyword, response) VALUES (?, ?)", responses)
-
     conn.commit()
     conn.close()
 
+# ------------------- Password Security -------------------
+def is_strong_password(password):
+    if (len(password) < 8 or
+        not re.search(r"[A-Z]", password) or
+        not re.search(r"[a-z]", password) or
+        not re.search(r"[0-9]", password) or
+        not re.search(r"[@$!%*?&#]", password)):
+        return False
+    return True
+
+# ------------------- Routes -------------------
 @app.route('/')
 def home():
     return render_template('home.html')
 
+# ------------------- Signup -------------------
 @app.route('/signup', methods=['GET', 'POST'])
 def signup():
     if request.method == 'POST':
         username = request.form['username']
         password = request.form['password']
         email = request.form['email']
+
+        if not is_strong_password(password):
+            flash("Password must be at least 8 characters long, include uppercase, lowercase, number, and special character.")
+            return redirect(url_for('signup'))
+
+        hashed_password = generate_password_hash(password)
+
         conn = sqlite3.connect('database.db')
         c = conn.cursor()
         try:
-            c.execute("INSERT INTO users (username, password, email) VALUES (?, ?, ?)", (username, password, email))
+            c.execute("INSERT INTO users (username, password, email) VALUES (?, ?, ?)",
+                      (username, hashed_password, email))
             conn.commit()
             flash('Account created. Please log in.')
             return redirect(url_for('login'))
@@ -73,6 +76,7 @@ def signup():
         conn.close()
     return render_template('signup.html')
 
+# ------------------- Login -------------------
 @app.route('/login', methods=['GET', 'POST'])
 def login():
     if request.method == 'POST':
@@ -80,24 +84,32 @@ def login():
         password = request.form['password']
         conn = sqlite3.connect('database.db')
         c = conn.cursor()
-        c.execute("SELECT * FROM users WHERE username=? AND password=?", (username, password))
+        c.execute("SELECT password FROM users WHERE username=?", (username,))
         user = c.fetchone()
         conn.close()
-        if user:
+        if user and check_password_hash(user[0], password):
             session['username'] = username
             return redirect(url_for('chatbot'))
         else:
             flash('Invalid credentials.')
     return render_template('login.html')
 
+# ------------------- Forgot Password -------------------
 @app.route('/forgot', methods=['GET', 'POST'])
 def forgot():
     if request.method == 'POST':
         email = request.form['email']
         new_password = request.form['new_password']
+
+        if not is_strong_password(new_password):
+            flash("Password must be at least 8 characters long, include uppercase, lowercase, number, and special character.")
+            return redirect(url_for('forgot'))
+
+        hashed_password = generate_password_hash(new_password)
+
         conn = sqlite3.connect('database.db')
         c = conn.cursor()
-        c.execute("UPDATE users SET password=? WHERE email=?", (new_password, email))
+        c.execute("UPDATE users SET password=? WHERE email=?", (hashed_password, email))
         conn.commit()
         if c.rowcount > 0:
             flash('Password updated. Please log in.')
@@ -107,29 +119,40 @@ def forgot():
         conn.close()
     return render_template('forgot_password.html')
 
+# ------------------- Change Password -------------------
 @app.route('/change', methods=['GET', 'POST'])
 def change():
     if request.method == 'POST':
         username = session.get('username')
         old = request.form['old']
         new = request.form['new']
+
+        if not is_strong_password(new):
+            flash("Password must be at least 8 characters long, include uppercase, lowercase, number, and special character.")
+            return redirect(url_for('change'))
+
         conn = sqlite3.connect('database.db')
         c = conn.cursor()
-        c.execute("SELECT * FROM users WHERE username=? AND password=?", (username, old))
-        if c.fetchone():
-            c.execute("UPDATE users SET password=? WHERE username=?", (new, username))
+        c.execute("SELECT password FROM users WHERE username=?", (username,))
+        user = c.fetchone()
+        if user and check_password_hash(user[0], old):
+            hashed_new = generate_password_hash(new)
+            c.execute("UPDATE users SET password=? WHERE username=?", (hashed_new, username))
             conn.commit()
             flash('Password changed.')
         else:
             flash('Incorrect old password.')
+        conn.close()
     return render_template('change_password.html')
 
+# ------------------- Chatbot Page -------------------
 @app.route('/chatbot')
 def chatbot():
     if 'username' in session:
         return render_template('chatbot.html')
     return redirect(url_for('login'))
 
+# ------------------- Chatbot Reply -------------------
 @app.route('/get', methods=['POST'])
 def get_bot_response():
     if 'username' not in session:
@@ -141,12 +164,17 @@ def get_bot_response():
     conn = sqlite3.connect('database.db')
     c = conn.cursor()
     
-    # Get bot response
-    c.execute("SELECT response FROM bot_responses WHERE keyword = ?", (msg,))
-    result = c.fetchone()
-    bot_response = result[0] if result else "Sorry, I didn't understand that."
+    # ✅ Fetch all keyword-based responses
+    c.execute("SELECT keyword, response FROM bot_responses")
+    responses = c.fetchall()
 
-    # Save to chat_history
+    bot_response = "Sorry, I didn't understand that. Please contact admin."
+    for keyword, response in responses:
+        if keyword in msg:   # ✅ keyword match
+            bot_response = response
+            break
+    
+    # Save chat history
     c.execute("INSERT INTO chat_history (username, message, response) VALUES (?, ?, ?)",
               (username, msg, bot_response))
     conn.commit()
@@ -154,6 +182,7 @@ def get_bot_response():
 
     return bot_response
 
+# ------------------- Chat History -------------------
 @app.route('/history')
 def history():
     if 'username' not in session:
@@ -168,12 +197,15 @@ def history():
 
     return render_template('history.html', chats=chats)
 
+# ------------------- Logout -------------------
 @app.route('/logout')
 def logout():
     session.pop('username', None)
     flash('Logged out successfully.')
     return redirect(url_for('login'))
 
+# ------------------- Run -------------------
 if __name__ == '__main__':
     init_db()
     app.run(debug=True)
+

@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>College Query Chatbot</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', sans-serif;
+    }
+
+    body {
+      height: 100vh;
+      background: linear-gradient(to right top, #84e0e4,blue );
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .chat-container {
+      background: rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(14px);
+      border-radius: 20px;
+      padding: 30px 25px;
+      width: 460px;
+      color: #fff;
+      box-shadow: 0 8px 40px rgba(0, 0, 0, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      position: relative;
+    }
+
+    .logout-btn {
+      position: absolute;
+      top: 15px;
+      right: 15px;
+      background: linear-gradient(to right, #ff6b6b, #ff8787);
+      border: none;
+      color: white;
+      padding: 7px 14px;
+      border-radius: 14px;
+      font-size: 12px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: all 0.3s ease;
+      box-shadow: 0 2px 10px rgba(255, 107, 107, 0.4);
+    }
+
+    .logout-btn:hover {
+      background: linear-gradient(to right, #e74c3c, #ff6b6b);
+    }
+
+    h2 {
+      text-align: center;
+      color: #f0f8ff;
+      margin-bottom: 18px;
+      text-shadow: 1px 2px 4px rgba(0, 0, 0, 0.3);
+    }
+
+    .chat-box {
+      background: rgba(255, 255, 255, 0.1);
+      height: 310px;
+      overflow-y: auto;
+      border-radius: 16px;
+      padding: 10px;
+      margin-bottom: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      scrollbar-width: thin;
+    }
+
+    .message {
+      padding: 10px 14px;
+      border-radius: 20px;
+      max-width: 75%;
+      word-wrap: break-word;
+      font-size: 14px;
+      line-height: 1.4;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+
+    .user {
+      align-self: flex-end;
+      background: linear-gradient(to right, #d0f0fd, #c4eaff);
+      color: #333;
+    }
+
+    .bot {
+      align-self: flex-start;
+      background: linear-gradient(to right, #e4d3ff, #d9c9ff);
+      color: #333;
+    }
+
+    .chat-form {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .chat-form input {
+      flex: 1;
+      padding: 12px 16px;
+      border-radius: 20px;
+      border: none;
+      font-size: 14px;
+      outline: none;
+      background: rgba(255, 255, 255, 0.4);
+      color: #333;
+    }
+
+    .chat-form input::placeholder {
+      color: #888;
+    }
+
+    .chat-form button {
+      padding: 12px 18px;
+      border-radius: 20px;
+      border: none;
+      background: linear-gradient(to right, #00c6ff, #0072ff);
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background 0.3s ease;
+      box-shadow: 0 4px 12px rgba(0, 123, 255, 0.3);
+    }
+
+    .chat-form button:hover {
+      background: linear-gradient(to right, #0072ff, #00c6ff);
+    }
+  </style>
+</head>
+<body>
+  <div class="chat-container">
+    <button class="logout-btn" onclick="window.location.href='/logout'">Logout</button>
+    <h2>College Query Chatbot</h2>
+    <div class="chat-box" id="chat-box">
+      <div class="message bot">👋 Hello! Ask me anything about the college.</div>
+    </div>
+    <form class="chat-form" onsubmit="return sendMessage();">
+      <input type="text" id="user-input" placeholder="Type your question..." autocomplete="off" />
+      <button type="submit">Ask</button>
+    </form>
+    <a href="{{ url_for('history') }}">View Chat History</a>
+  </div>
+
+  <script>
+    function sendMessage() {
+      const input = document.getElementById('user-input');
+      const message = input.value.trim();
+      if (message === '') return false;
+
+      appendMessage('user', message);
+
+      fetch('/get', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'msg=' + encodeURIComponent(message)
+      })
+      .then(response => response.text())
+      .then(data => appendMessage('bot', data))
+      .catch(() => appendMessage('bot', 'Something went wrong. Please try again.'));
+
+      input.value = '';
+      return false;
+    }
+
+    function appendMessage(sender, text) {
+      const msgDiv = document.createElement('div');
+      msgDiv.className = 'message ' + sender;
+      msgDiv.innerText = text;
+
+      const chatBox = document.getElementById('chat-box');
+      chatBox.appendChild(msgDiv);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+  </script>
+</body>
+</html>

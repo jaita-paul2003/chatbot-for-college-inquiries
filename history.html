@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Chat History</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #121212;
+            color: #f0f0f0;
+            padding: 20px;
+        }
+        h2 {
+            text-align: center;
+            color: #00bfff;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 25px;
+            background-color: rgba(255, 255, 255, 0.05);
+        }
+        th, td {
+            padding: 10px;
+            border-bottom: 1px solid #333;
+            text-align: left;
+        }
+        th {
+            background-color: #1f1f1f;
+        }
+        tr:hover {
+            background-color: #333;
+        }
+        a {
+            color: #00bfff;
+            text-decoration: none;
+        }
+    </style>
+</head>
+<body>
+    <h2>Your Chat History</h2>
+    <table>
+        <tr>
+            <th>Time</th>
+            <th>Your Message</th>
+            <th>Bot Response</th>
+        </tr>
+        {% for chat in chats %}
+        <tr>
+            <td>{{ chat[2] }}</td>
+            <td>{{ chat[0] }}</td>
+            <td>{{ chat[1] }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+    <br>
+    <a href="{{ url_for('chatbot') }}">Back to Chat</a>
+</body>
+</html>

@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Welcome | College Chatbot</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Quicksand:wght@600&display=swap');
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Quicksand', sans-serif;
+      background: linear-gradient(135deg, #0d0d0d 0%, #171717 100%);
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .glass-container {
+      background: rgba(0, 0, 0, 0.25);
+      border-radius: 20px;
+      box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      padding: 60px;
+      text-align: center;
+      max-width: 700px;
+      width: 90%;
+      color: #fff;
+      background-image: linear-gradient(to right top, rgba(0, 0, 0, 0.05), rgba(0, 0, 0, 0.1));
+    }
+
+    h1 {
+      font-size: 50px;
+      margin-bottom: 30px;
+      color: #00aaff;
+      text-shadow: 2px 2px 4px #00000066;
+    }
+
+    .buttons {
+      margin-top: 30px;
+    }
+
+    .buttons a {
+      text-decoration: none;
+      margin: 0 15px;
+    }
+
+    .glass-btn {
+      padding: 14px 30px;
+      border: none;
+      border-radius: 30px;
+      font-size: 18px;
+      color: white;
+      background: linear-gradient(135deg, #00aaff, #0077cc);
+      cursor: pointer;
+      transition: all 0.3s ease-in-out;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    }
+
+    .glass-btn:hover {
+      transform: scale(1.1);
+      background: linear-gradient(135deg, #0077cc, #00aaff);
+    }
+
+    /* Bubbles Background Animation */
+    .bubbles {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      top: 0;
+      left: 0;
+      z-index: -1;
+      overflow: hidden;
+    }
+
+    .bubble {
+      position: absolute;
+      bottom: -100px;
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 50%;
+      animation: floatUp 20s linear infinite;
+    }
+
+    .bubble:nth-child(1) { left: 10%; width: 40px; height: 40px; animation-delay: 0s; }
+    .bubble:nth-child(2) { left: 25%; width: 20px; height: 20px; animation-delay: 2s; }
+    .bubble:nth-child(3) { left: 50%; width: 30px; height: 30px; animation-delay: 4s; }
+    .bubble:nth-child(4) { left: 70%; width: 25px; height: 25px; animation-delay: 1s; }
+    .bubble:nth-child(5) { left: 85%; width: 35px; height: 35px; animation-delay: 3s; }
+
+    @keyframes floatUp {
+      0% { transform: translateY(0) scale(1); opacity: 1; }
+      100% { transform: translateY(-120vh) scale(1.5); opacity: 0; }
+    }
+
+  </style>
+</head>
+<body>
+  <div class="glass-container">
+    <h1>Welcome To</h1>
+    <h1> Asansol Girls' College Chatbot</h1>
+    <div class="buttons">
+      <a href="{{ url_for('login') }}"><button class="glass-btn">Login</button></a>
+      <a href="{{ url_for('signup') }}"><button class="glass-btn">Sign Up</button></a>
+    </div>
+  </div>
+
+  <div class="bubbles">
+    <div class="bubble"></div>
+    <div class="bubble"></div>
+    <div class="bubble"></div>
+    <div class="bubble"></div>
+    <div class="bubble"></div>
+  </div>
+</body>
+</html>
